@@ -148,6 +148,7 @@ function VirtualKeyBoard() {
     const [state, dispatch] = useReducer(reducer, initialState);
     const { iso_639_2, language, keyList, placeholder, currentStyle, stack, emojiActive, isUndo, isRedo, redoStack } = state;
     const [isShift, setisShift] = useState(false);
+    const [shiftHeld, setShiftHeld] = useState(false);
     const setCurrentStyle = (newStyle) => {
         dispatch({
             type: "updateCurrentStyle",
@@ -264,7 +265,15 @@ function VirtualKeyBoard() {
 
 
     useEffect(() => {
+        const releaseShift = () => setShiftHeld(false);
+        const handleKeyUp = (event) => {
+            if (event.key === "Shift") setShiftHeld(event.shiftKey);
+        };
         const handleKeyDown = (event) => {
+            if (event.key === "Shift") {
+                setShiftHeld(true);
+                return;
+            }
 
             const isAlphanumeric =
                 (event.keyCode >= 48 && event.keyCode <= 90) ||
@@ -310,8 +319,10 @@ function VirtualKeyBoard() {
                         }, 300);
                     });
 
+                } else if (event.key.length === 1) {
+                    char = event.key;
                 } else {
-                    char = String.fromCharCode(event.keyCode).toLowerCase();
+                    return;
                 }
                 if (event.keyCode != 8) {
                     handleInputButtonClick(char);
@@ -323,9 +334,13 @@ function VirtualKeyBoard() {
         };
 
         window.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("keyup", handleKeyUp);
+        window.addEventListener("blur", releaseShift);
 
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener("keyup", handleKeyUp);
+            window.removeEventListener("blur", releaseShift);
         };
     }, [handleEvent]);
     
@@ -364,7 +379,7 @@ function VirtualKeyBoard() {
                     language={language}
                     keyList={keyList}
                     setisShift={setisShift}
-                    isShift={isShift}
+                    isShift={isShift || shiftHeld}
                     handleButtonClick={handleInputButtonClick}
                     handleEvent={handleEvent}
                 />
